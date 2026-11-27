@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZuessFlex Collab Manager | Portfolio</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+ theme: {
+ extend: {
+ colors: {
+ ink: '#05070f',
+ panel: '#0b0f1e',
+ panel2: '#10152a',
+ line: '#1c2440',
+ sky: '#5ac8fa',
+ ice: '#aee3ff',
+ mute: '#8b95b3'
+ },
+ fontFamily: {
+ display: ['"Space Grotesk"', 'sans-serif'],
+ body: ['"Inter"', 'sans-serif']
+ }
+ }
+ }
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+ html { scroll-behavior: smooth; }
+ body { background:#05070f; color:#e8ecf7; font-family:'Inter',sans-serif; overflow-x:hidden; }
+ ::selection { background:#5ac8fa; color:#05070f; }
+
+ /* grain + grid background */
+ .bg-grid {
+ background-image:
+ linear-gradient(rgba(90,200,250,.04) 1px, transparent 1px),
+ linear-gradient(90deg, rgba(90,200,250,.04) 1px, transparent 1px);
+ background-size: 56px 56px;
+ mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 40%, transparent 100%);
+ }
+ .glow-orb { position:absolute; border-radius:9999px; filter:blur(90px); opacity:.35; pointer-events:none; }
+
+ /* avatar ring */
+ .ring-spin { animation: spin 14s linear infinite; }
+ @keyframes spin { to { transform: rotate(360deg);} }
+
+ /* marquee */
+ .marquee-track { display:flex; width:max-content; animation: marquee 28s linear infinite; }
+ @keyframes marquee { to { transform: translateX(-50%);} }
+
+ /* reveal on scroll */
+ .reveal { opacity:0; transform: translateY(28px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); }
+ .reveal.in { opacity:1; transform:none; }
+
+ /* floating cat */
+ .float-slow { animation: floaty 6s ease-in-out infinite; }
+ @keyframes floaty { 0%,100%{ transform: translateY(0);} 50%{ transform: translateY(-14px);} }
+
+ .card-hover { transition: transform .35s ease, border-color .35s ease, box-shadow .35s ease; }
+ .card-hover:hover { transform: translateY(-6px); border-color:rgba(90,200,250,.5); box-shadow:0 20px 60px -20px rgba(90,200,250,.25); }
+
+ .num { font-family:'Space Grotesk',sans-serif; }
+ .stroke-text { -webkit-text-stroke:1px rgba(174,227,255,.35); color:transparent; }
+
+ /* custom scrollbar */
+ ::-webkit-scrollbar { width:10px; }
+ ::-webkit-scrollbar-track { background:#05070f; }
+ ::-webkit-scrollbar-thumb { background:#1c2440; border-radius:8px; }
+ ::-webkit-scrollbar-thumb:hover { background:#5ac8fa; }
+
+ .link-underline { position:relative; }
+ .link-underline::after { content:''; position:absolute; left:0; bottom:-4px; height:2px; width:0; background:#5ac8fa; transition:width .3s ease; }
+ .link-underline:hover::after { width:100%; }
+
+ /* typewriter caret */
+ .caret::after { content:'▍'; color:#5ac8fa; animation: blink 1s steps(1) infinite; }
+ @keyframes blink { 50% { opacity:0; } }
+
+  /* nav pill */
+  #navPill.scrolled { background: rgba(5,7,15,.88); border-color: rgba(90,200,250,.25); }
+  .nav-link { position: relative; }
+  .nav-link:hover { background: rgba(90,200,250,.08); }
+  .nav-link.active { color: #aee3ff; background: rgba(90,200,250,.14); box-shadow: inset 0 0 0 1px rgba(90,200,250,.25); }
+
+  /* custom cursor */
+  .cursor-dot, .cursor-ring { display: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .cursor-dot { display: block; position: fixed; top: 0; left: 0; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 9999px; background: #5ac8fa; z-index: 9999; pointer-events: none; }
+    .cursor-ring { display: block; position: fixed; top: 0; left: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 9999px; border: 1.5px solid rgba(90,200,250,.45); z-index: 9998; pointer-events: none; transition: width .25s ease, height .25s ease, margin .25s ease, border-color .25s ease, background-color .25s ease; }
+    .cursor-ring.hovering { width: 42px; height: 42px; margin: -21px 0 0 -21px; border-color: rgba(90,200,250,.9); background: rgba(90,200,250,.08); }
+    .cursor-ring.pressed { width: 18px; height: 18px; margin: -9px 0 0 -9px; }
+    body { cursor: none; }
+    a, button { cursor: none; }
+  }
+</style>
+<base target="_blank">
+</head>
+<body class="font-body antialiased">
+<div class="cursor-dot" id="cursorDot"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- ══════════ HOME VIEW ══════════ -->
+<div id="view-home">
+  <header class="relative min-h-screen flex flex-col overflow-hidden">
+    <div class="absolute inset-0 bg-grid"></div>
+    <div class="glow-orb w-[520px] h-[520px] bg-sky/50 -top-40 -left-40"></div>
+    <div class="glow-orb w-[420px] h-[420px] bg-indigo-600/40 bottom-0 -right-32"></div>
+
+    <div class="relative flex-1 flex items-center">
+      <div class="max-w-5xl mx-auto px-6 py-24 w-full">
+        <div class="flex items-center gap-4 mb-10">
+          <img src="https://pbs.twimg.com/profile_images/2087871159580741633/mUHJVJhm_400x400.jpg" alt="ZuessFlex" class="w-16 h-16 rounded-full ring-4 ring-sky/30 float-slow object-cover">
+          <div>
+            <p class="font-display font-bold text-2xl tracking-wide">ZUESS<span class="text-sky">FLEX</span></p>
+            <p class="text-mute text-sm tracking-widest">zuessflex.com</p>
+          </div>
+        </div>
+
+        <p class="text-sky text-sm tracking-[0.35em] uppercase mb-5 font-medium">// About</p>
+        <h1 class="font-display font-bold text-4xl md:text-6xl leading-tight mb-8">
+          Collab Manager &<br>Community <span class="bg-gradient-to-r from-sky to-ice bg-clip-text text-transparent">Builder</span>
+        </h1>
+        <p class="text-mute text-lg leading-relaxed max-w-2xl mb-5">
+          I have been in Web3 for 4 years. Along the way I built connections with some of the best communities in the space, and I also built my own community, Whispers, which will work as a Web3 agency in the future.
+        </p>
+        <p class="text-mute text-lg leading-relaxed max-w-2xl mb-12">
+          I am a collab manager.
+        </p>
+
+        <div class="grid sm:grid-cols-2 gap-5 max-w-3xl">
+          <button onclick="openView('view-portfolio')" class="card-hover group text-left bg-panel border border-line rounded-3xl p-8">
+            <div class="w-12 h-12 rounded-2xl bg-sky/15 border border-sky/30 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+              <svg class="w-6 h-6 text-sky" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+            </div>
+            <p class="font-display font-bold text-2xl mb-2 group-hover:text-sky transition-colors">Portfolio</p>
+            <p class="text-mute text-sm leading-relaxed">My story, teams, experience and the communities I work with.</p>
+            <p class="text-sky text-xs mt-5 tracking-widest">OPEN →</p>
+          </button>
+
+          <button onclick="openView('view-content')" class="card-hover group text-left bg-panel border border-line rounded-3xl p-8">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+              <svg class="w-6 h-6 text-indigo-300" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.55-2.28A1 1 0 0121 8.62v6.76a1 1 0 01-1.45.9L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            </div>
+            <p class="font-display font-bold text-2xl mb-2 group-hover:text-indigo-300 transition-colors">Content Creation</p>
+            <p class="text-mute text-sm leading-relaxed">My content work and creations.</p>
+            <p class="text-indigo-300 text-xs mt-5 tracking-widest">OPEN →</p>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="relative pb-8 text-center text-mute text-xs tracking-widest">SCROLL OR PICK A SECTION</div>
+  </header>
+</div>
+
+<!-- ══════════ CONTENT CREATION VIEW ══════════ -->
+<div id="view-content" style="display:none">
+  <div class="min-h-screen flex flex-col items-center justify-center relative overflow-hidden px-6">
+    <div class="absolute inset-0 bg-grid"></div>
+    <div class="glow-orb w-[460px] h-[460px] bg-indigo-600/40 top-1/4 left-1/2 -translate-x-1/2"></div>
+    <div class="relative max-w-3xl w-full text-center">
+      <button onclick="openView('view-home')" class="mb-10 px-5 py-2.5 rounded-full border border-line text-mute hover:text-ice hover:border-sky/60 transition-all text-sm">← Back to Home</button>
+      <p class="text-sky text-sm tracking-[0.35em] uppercase mb-4 font-medium">// Content Creation</p>
+      <h1 class="font-display font-bold text-4xl md:text-6xl mb-6">Content <span class="bg-gradient-to-r from-sky to-ice bg-clip-text text-transparent">Creation</span></h1>
+      <p class="text-mute text-lg">Details coming soon. This section is being built.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ PORTFOLIO VIEW ══════════ -->
+<div id="view-portfolio" style="display:none">
+<!-- ══════════ NAV ══════════ -->
+<nav class="fixed top-4 inset-x-0 z-50 px-4">
+  <div id="navPill" class="max-w-fit mx-auto flex items-center gap-1 rounded-full border border-line/70 bg-ink/70 backdrop-blur-xl pl-2.5 pr-1.5 py-1.5 transition-all duration-300 shadow-[0_10px_40px_-12px_rgba(0,0,0,.85)]">
+    <button onclick="openView('view-home')" title="Back to home" class="w-9 h-9 rounded-full flex items-center justify-center text-mute hover:text-ice hover:bg-sky/10 transition-all mr-1">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+    </button>
+    <a href="#top" class="flex items-center gap-2.5 mr-1 pl-1 pr-2 py-1">
+      <img src="https://pbs.twimg.com/profile_images/2087871159580741633/mUHJVJhm_400x400.jpg" alt="ZuessFlex avatar" class="w-8 h-8 rounded-full ring-2 ring-sky/50">
+      <span class="font-display font-semibold tracking-wide text-sm">ZUESS<span class="text-sky">FLEX</span></span>
+    </a>
+    <span class="w-px h-5 bg-line mr-1 hidden md:block"></span>
+    <div class="hidden md:flex items-center gap-0.5 text-sm">
+      <a href="#about" data-nav="about" class="nav-link px-4 py-2 rounded-full text-mute hover:text-ice transition-all duration-300">About</a>
+      <a href="#teams" data-nav="teams" class="nav-link px-4 py-2 rounded-full text-mute hover:text-ice transition-all duration-300">Teams</a>
+      <a href="#stats" data-nav="stats" class="nav-link px-4 py-2 rounded-full text-mute hover:text-ice transition-all duration-300">Stats</a>
+      <a href="#experience" data-nav="experience" class="nav-link px-4 py-2 rounded-full text-mute hover:text-ice transition-all duration-300">Experience</a>
+      <a href="#connected" data-nav="connected" class="nav-link px-4 py-2 rounded-full text-mute hover:text-ice transition-all duration-300">Connected</a>
+      <a href="#connect" class="ml-1.5 px-5 py-2 rounded-full bg-sky text-ink text-sm font-semibold hover:bg-ice transition-all duration-300 hover:shadow-[0_0_28px_rgba(90,200,250,.55)]">Contact</a>
+    </div>
+    <a href="#connect" class="md:hidden px-4 py-2 rounded-full bg-sky text-ink text-sm font-semibold">Contact</a>
+  </div>
+</nav>
+
+<!-- ══════════ HERO ══════════ -->
+<header id="top" class="relative min-h-screen flex items-center pt-16 overflow-hidden">
+ <div class="absolute inset-0 bg-grid"></div>
+ <div class="glow-orb w-[520px] h-[520px] bg-sky/60 -top-40 -left-40"></div>
+ <div class="glow-orb w-[420px] h-[420px] bg-indigo-600 top-1/3 -right-32"></div>
+
+ <div class="relative max-w-6xl mx-auto px-6 py-24 grid md:grid-cols-2 gap-16 items-center w-full">
+ <div>
+ <p class="text-sky text-sm tracking-[0.35em] uppercase mb-5 font-medium">Collab Manager · Web3</p>
+ <h1 class="font-display font-bold text-5xl md:text-7xl leading-[1.02] mb-6">
+ Hey, I'm<br>
+ <span class="bg-gradient-to-r from-sky via-ice to-sky bg-clip-text text-transparent">ZuessFlex</span><span class="caret"></span>
+ </h1>
+ <p class="text-mute text-lg leading-relaxed max-w-md mb-9">
+ Building <span class="text-ice font-medium">@Whispers_Web3</span>
+ </p>
+ <div class="flex flex-wrap gap-4">
+ <a href="https://x.com/ZuessFlexx" target="_blank" rel="noopener" class="group inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-sky text-ink font-semibold hover:bg-ice transition-all hover:gap-3">
+ Follow on X
+ <svg class="w-4 h-4 transition-transform group-hover:translate-x-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+ </a>
+ <a href="https://www.linkedin.com/in/zuess-flex/" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-7 py-3.5 rounded-full border border-line text-ice hover:border-sky/60 hover:bg-panel transition-all">
+ <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.36V9h3.41v1.56h.05c.47-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.55V9h3.57v11.45z"/></svg>
+ LinkedIn
+ </a>
+ <a href="https://www.instagram.com/zuess_flex/" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-7 py-3.5 rounded-full border border-line text-ice hover:border-sky/60 hover:bg-panel transition-all">
+ <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 3.25.15 4.77 1.69 4.92 4.92.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.15 3.23-1.66 4.77-4.92 4.92-1.27.06-1.64.07-4.85.07s-3.58-.01-4.85-.07c-3.26-.15-4.77-1.7-4.92-4.92C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85C2.38 3.92 3.9 2.38 7.15 2.23 8.42 2.17 8.8 2.16 12 2.16zM12 0C8.74 0 8.33.01 7.05.07 2.7.27.27 2.69.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.2 4.36 2.62 6.78 6.98 6.98C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c4.35-.2 6.78-2.62 6.98-6.98.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95C23.78 2.7 21.36.27 17 .07 15.67.01 15.26 0 12 0zm0 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84zM12 16a4 4 0 1 1 4-4 4 4 0 0 1-4 4zm6.41-11.85a1.44 1.44 0 1 0 1.44 1.44 1.44 1.44 0 0 0-1.44-1.44z"/></svg>
+ Instagram
+ </a>
+ </div>
+ <div class="flex gap-8 mt-12 text-sm">
+ <div><span class="num text-2xl font-bold text-ice counter" data-target="3427">0</span><span class="text-sky font-bold text-xl">+</span><p class="text-mute mt-1">Followers</p></div>
+ <div><span class="num text-2xl font-bold text-ice counter" data-target="9694">0</span><span class="text-sky font-bold text-xl">+</span><p class="text-mute mt-1">Posts</p></div>
+ <div><span class="num text-2xl font-bold text-ice counter" data-target="556">0</span><span class="text-sky font-bold text-xl">+</span><p class="text-mute mt-1">Media drops</p></div>
+ </div>
+ </div>
+
+ <div class="relative hidden md:flex items-center justify-center">
+ <div class="relative float-slow">
+ <svg class="ring-spin absolute -inset-8 w-[calc(100%+64px)] h-[calc(100%+64px)]" viewBox="0 0 100 100">
+ <circle cx="50" cy="50" r="48" fill="none" stroke="rgba(90,200,250,.35)" stroke-width="0.6" stroke-dasharray="4 6"/>
+ </svg>
+ <img src="https://pbs.twimg.com/profile_images/2087871159580741633/mUHJVJhm_400x400.jpg" alt="ZuessFlex white snow-leopard cat with blue eyes" class="w-72 h-72 xl:w-80 xl:h-80 rounded-full ring-4 ring-sky/30 shadow-[0_0_120px_-20px_rgba(90,200,250,.6)] object-cover">
+ <div class="absolute -bottom-3 -right-3 bg-panel border border-line rounded-2xl px-4 py-3 shadow-xl float-slow" style="animation-delay:-2s">
+ <p class="text-xs text-mute">Currently</p>
+ <p class="text-sm font-semibold text-sky font-display">Building Whispers 🐾</p>
+ </div>
+ </div>
+ </div>
+ </div>
+
+ <div class="absolute bottom-8 left-1/2 -translate-x-1/2 text-mute text-xs tracking-widest flex flex-col items-center gap-2">
+ SCROLL
+ <span class="block w-px h-10 bg-gradient-to-b from-sky to-transparent"></span>
+ </div>
+</header>
+
+<!-- ══════════ MARQUEE ══════════ -->
+<div class="border-y border-line bg-panel/60 py-4 overflow-hidden">
+ <div class="marquee-track font-display text-sm tracking-[0.3em] uppercase text-mute">
+ <span class="flex gap-12 pr-12" id="mq1"></span>
+ <span class="flex gap-12 pr-12" id="mq2"></span>
+ </div>
+</div>
+
+<!-- ══════════ ABOUT ══════════ -->
+<section id="about" class="relative py-28">
+ <div class="max-w-6xl mx-auto px-6 grid md:grid-cols-5 gap-14 items-center">
+ <div class="md:col-span-2 reveal">
+ <div class="relative card-hover rounded-3xl overflow-hidden border border-line">
+ <img src="https://pbs.twimg.com/profile_banners/1721906860628811776/1793521527" alt="ZuessFlex banner" class="w-full object-cover">
+ <div class="absolute inset-0 bg-gradient-to-t from-ink/90 via-transparent"></div>
+ <p class="absolute bottom-4 left-5 font-display text-sm tracking-widest text-ice">EST. NOV 2023</p>
+ </div>
+ </div>
+ <div class="md:col-span-3 reveal">
+ <p class="text-sky text-sm tracking-[0.35em] uppercase mb-4 font-medium">// Story</p>
+ <h2 class="font-display font-bold text-4xl md:text-5xl mb-6 leading-tight">My <span class="text-sky">Story</span></h2>
+ <p class="text-mute leading-relaxed mb-5">
+ I was a regular student. As soon as I finished 12th grade, I decided to build real skills before starting university. I began with an Amazon Virtual Assistant course that lasted 3 months, but I could not manage the work well and it ended in failure. Next I spent 4 months on Facebook marketing, and that did not work out either.
+ </p>
+ <p class="text-mute leading-relaxed mb-5">
+ Then I spent 6 months on graphic design, and this time something clicked. Through Fiverr I found clients who ordered Web3 NFT art, and in 2022 my curiosity took over. I wanted to know what NFTs were and how they worked. I joined servers as a moderator, worked for free for the first 5 months, and learned a great deal.
+ </p>
+ <p class="text-mute leading-relaxed mb-8">
+ My first job followed at a top agency, APC, as a community manager. I then spent 3 years serving many gaming projects, and the connections I made along the way led me to start as a Web3 collab manager in 2025.
+ </p>
+ <div class="flex flex-wrap gap-3">
+ <span class="px-4 py-2 rounded-full bg-panel border border-line text-sm text-ice">Collab Management</span>
+ <span class="px-4 py-2 rounded-full bg-panel border border-line text-sm text-ice">Partnerships</span>
+ <span class="px-4 py-2 rounded-full bg-panel border border-line text-sm text-ice">Community</span>
+ <span class="px-4 py-2 rounded-full bg-panel border border-line text-sm text-ice">NFTs & Minting</span>
+ <span class="px-4 py-2 rounded-full bg-panel border border-line text-sm text-ice">Content</span>
+ </div>
+ </div>
+ </div>
+</section>
+
+<!-- ══════════ TEAMS ══════════ -->
+<section id="teams" class="relative py-28 bg-panel/40 border-y border-line/60">
+ <div class="glow-orb w-[400px] h-[400px] bg-sky/40 top-0 left-1/3"></div>
+ <div class="relative max-w-6xl mx-auto px-6">
+ <p class="text-sky text-sm tracking-[0.35em] uppercase mb-4 font-medium text-center reveal">// Squads</p>
+ <h2 class="font-display font-bold text-4xl md:text-5xl mb-4 text-center reveal">Teams & Ventures</h2>
+ <p class="text-mute text-center max-w-xl mx-auto mb-14 reveal">Building and representing across the Web3 ecosystem.</p>
+
+ <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+ <a href="https://x.com/Whispers_Web3" target="_blank" rel="noopener" class="reveal card-hover group bg-panel border border-line rounded-3xl p-7 block">
+ <img src="https://pbs.twimg.com/profile_images/2075836685884207104/vgdbtBJk_400x400.jpg" alt="Whispers logo" class="w-14 h-14 rounded-2xl object-cover ring-2 ring-sky/40 mb-6 group-hover:scale-110 transition-transform">
+ <p class="font-display font-bold text-xl mb-2 group-hover:text-sky transition-colors">Whispers</p>
+ <p class="text-mute text-sm leading-relaxed">The main build. Founder & collab lead turning quiet connections into loud wins.</p>
+ <p class="text-sky text-xs mt-5 tracking-widest">@Whispers_Web3 →</p>
+ </a>
+ <a href="https://x.com/MortalsHQ" target="_blank" rel="noopener" class="reveal card-hover group bg-panel border border-line rounded-3xl p-7 block" style="transition-delay:.08s">
+ <img src="https://pbs.twimg.com/profile_images/2109516117412610048/WOoNA1tE_400x400.jpg" alt="Mortals logo" class="w-14 h-14 rounded-2xl object-cover ring-2 ring-indigo-400/40 mb-6 group-hover:scale-110 transition-transform">
+ <p class="font-display font-bold text-xl mb-2 group-hover:text-indigo-300 transition-colors">MortalsHQ</p>
+ <p class="text-mute text-sm leading-relaxed">Team member community ops and collabs for the Mortals ecosystem.</p>
+ <p class="text-indigo-300 text-xs mt-5 tracking-widest">@MortalsHQ →</p>
+ </a>
+ <a href="https://x.com/tesserafi" target="_blank" rel="noopener" class="reveal card-hover group bg-panel border border-line rounded-3xl p-7 block" style="transition-delay:.16s">
+ <img src="https://pbs.twimg.com/profile_images/2075336142895894528/4kkAcjKt_400x400.jpg" alt="Tesserafi logo" class="w-14 h-14 rounded-2xl object-cover ring-2 ring-cyan-300/40 mb-6 group-hover:scale-110 transition-transform">
+ <p class="font-display font-bold text-xl mb-2 group-hover:text-cyan-300 transition-colors">Tesserafi</p>
+ <p class="text-mute text-sm leading-relaxed">Part of the Tesserafi team folding dimensions, unlocking collabs.</p>
+ <p class="text-cyan-300 text-xs mt-5 tracking-widest">@tesserafi →</p>
+ </a>
+ <a href="https://x.com/Royaleweb3" target="_blank" rel="noopener" class="reveal card-hover group bg-panel border border-line rounded-3xl p-7 block" style="transition-delay:.24s">
+ <img src="https://pbs.twimg.com/profile_images/2101697648646402048/O5XlHJg4_400x400.jpg" alt="Royale logo" class="w-14 h-14 rounded-2xl object-cover ring-2 ring-amber-300/40 mb-6 group-hover:scale-110 transition-transform">
+ <p class="font-display font-bold text-xl mb-2 group-hover:text-amber-300 transition-colors">Royale Web3</p>
+ <p class="text-mute text-sm leading-relaxed">Team Royale competitive energy, royal-tier partnerships.</p>
+ <p class="text-amber-300 text-xs mt-5 tracking-widest">@Royaleweb3 →</p>
+ </a>
+ </div>
+ </div>
+</section>
+
+<!-- ══════════ STATS ══════════ -->
+<section id="stats" class="relative py-28">
+ <div class="max-w-6xl mx-auto px-6">
+ <p class="text-sky text-sm tracking-[0.35em] uppercase mb-4 font-medium text-center reveal">// By the numbers</p>
+ <h2 class="font-display font-bold text-4xl md:text-5xl mb-16 text-center reveal">Proof of <span class="stroke-text">Work</span></h2>
+ <div class="grid grid-cols-2 lg:grid-cols-4 gap-6">
+ <div class="reveal card-hover bg-panel border border-line rounded-3xl p-8 text-center">
+ <p class="num text-4xl md:text-5xl font-bold text-sky counter" data-target="3427">0</p>
+ <p class="text-mute text-sm mt-3">Followers on X</p>
+ </div>
+ <div class="reveal card-hover bg-panel border border-line rounded-3xl p-8 text-center" style="transition-delay:.08s">
+ <p class="num text-4xl md:text-5xl font-bold text-ice counter" data-target="9694">0</p>
+ <p class="text-mute text-sm mt-3">Total posts</p>
+ </div>
+ <div class="reveal card-hover bg-panel border border-line rounded-3xl p-8 text-center" style="transition-delay:.16s">
+ <p class="num text-4xl md:text-5xl font-bold text-ice counter" data-target="27563">0</p>
+ <p class="text-mute text-sm mt-3">Likes given</p>
+ </div>
+ <div class="reveal card-hover bg-panel border border-line rounded-3xl p-8 text-center" style="transition-delay:.24s">
+ <p class="num text-4xl md:text-5xl font-bold text-sky counter" data-target="1966">0</p>
+ <p class="text-mute text-sm mt-3">Connections</p>
+ </div>
+ </div>
+ </div>
+</section>
+
+<!-- ══════════ EXPERIENCE ══════════ -->
+<section id="experience" class="relative py-28 bg-panel/40 border-y border-line/60 overflow-hidden">
+  <div class="glow-orb w-[460px] h-[460px] bg-indigo-600/50 bottom-0 -right-32"></div>
+  <div class="relative max-w-4xl mx-auto px-6">
+    <p class="text-sky text-sm tracking-[0.35em] uppercase mb-4 font-medium text-center reveal">// Experience</p>
+    <h2 class="font-display font-bold text-4xl md:text-5xl mb-16 text-center reveal">My <span class="stroke-text">Experience</span></h2>
+
+<h3 class="font-display font-bold text-2xl md:text-3xl mb-8 text-center reveal">Projects I <span class="text-sky">worked with</span></h3>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <a href="https://x.com/apcollective" target="_blank" rel="noopener" class="reveal card-hover group flex items-center gap-4 bg-ink/60 border border-line rounded-2xl px-5 py-4" style="transition-delay:0.06s">
+        <img src="https://pbs.twimg.com/profile_images/1976372462079324160/wYzq3DXH_400x400.jpg" alt="AP Collective logo" class="w-12 h-12 rounded-xl object-cover ring-2 ring-sky/25 group-hover:ring-sky/60 transition-all shrink-0">
+        <div class="min-w-0">
+          <p class="font-display font-semibold truncate group-hover:text-sky transition-colors">AP Collective</p>
+          <p class="text-mute text-xs">Community Manager · 2023 - 2026</p>
+        </div>
+      </a>
+      <a href="https://x.com/AOFverse" target="_blank" rel="noopener" class="reveal card-hover group flex items-center gap-4 bg-ink/60 border border-line rounded-2xl px-5 py-4" style="transition-delay:0.12s">
+        <img src="https://pbs.twimg.com/profile_images/1749754429828427776/ekdGQLYB_400x400.jpg" alt="Army of Fortune logo" class="w-12 h-12 rounded-xl object-cover ring-2 ring-sky/25 group-hover:ring-sky/60 transition-all shrink-0">
+        <div class="min-w-0">
+          <p class="font-display font-semibold truncate group-hover:text-sky transition-colors">Army of Fortune</p>
+          <p class="text-mute text-xs">Core Team · 2024 - 2025</p>
+        </div>
+      </a>
+      <a href="https://x.com/particleink" target="_blank" rel="noopener" class="reveal card-hover group flex items-center gap-4 bg-ink/60 border border-line rounded-2xl px-5 py-4" style="transition-delay:0.18s">
+        <img src="https://pbs.twimg.com/profile_images/1883895915561234432/vrbm8bM8_400x400.png" alt="Particle Ink logo" class="w-12 h-12 rounded-xl object-cover ring-2 ring-sky/25 group-hover:ring-sky/60 transition-all shrink-0">
+        <div class="min-w-0">
+          <p class="font-display font-semibold truncate group-hover:text-sky transition-colors">Particle Ink</p>
+          <p class="text-mute text-xs">Collab Manager · 2024 - 2025</p>
+        </div>
+      </a>
+      <a href="https://x.com/LegendofArcadia" target="_blank" rel="noopener" class="reveal card-hover group flex items-center gap-4 bg-ink/60 border border-line rounded-2xl px-5 py-4" style="transition-delay:0.24s">
+        <img src="https://pbs.twimg.com/profile_images/2033824626800037888/SefgZT_k_400x400.jpg" alt="Legend of Arcadia logo" class="w-12 h-12 rounded-xl object-cover ring-2 ring-sky/25 group-hover:ring-sky/60 transition-all shrink-0">
+        <div class="min-w-0">
+          <p class="font-display font-semibold truncate group-hover:text-sky transition-colors">Legend of Arcadia</p>
+          <p class="text-mute text-xs">Collab Manager · 2024</p>
+        </div>
+      </a>
+      <a href="https://x.com/confictionlabs" target="_blank" rel="noopener" class="reveal card-hover group flex items-center gap-4 bg-ink/60 border border-line rounded-2xl px-5 py-4" style="transition-delay:0.30s">
+        <img src="https://pbs.twimg.com/profile_images/1753737850183622656/CAz0apPT_400x400.jpg" alt="Confiction Labs logo" class="w-12 h-12 rounded-xl object-cover ring-2 ring-sky/25 group-hover:ring-sky/60 transition-all shrink-0">
+        <div class="min-w-0">
+          <p class="font-display font-semibold truncate group-hover:text-sky transition-colors">Confiction Labs</p>
+          <p class="text-mute text-xs">Moderator · 2025</p>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ CONNECTED WITH ══════════ -->
+<section id="connected" class="relative py-24 border-t border-line/60">
+  <div class="max-w-6xl mx-auto px-6">
+    <p class="text-sky text-sm tracking-[0.35em] uppercase mb-4 font-medium text-center reveal">// Connected with</p>
+    <h2 class="font-display font-bold text-3xl md:text-4xl mb-3 text-center reveal">Communities I <span class="text-sky">work with</span></h2>
+    <p class="text-mute text-center max-w-lg mx-auto mb-12 reveal">Serving these communities as a community manager right now.</p>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+      <a href="https://x.com/habibialphaxyz" target="_blank" rel="noopener" class="reveal card-hover group flex flex-col items-center gap-3 bg-ink/60 border border-line rounded-2xl px-3 py-6" style="transition-delay:0.00s">
+        <img src="https://pbs.twimg.com/profile_images/2019834351660212224/NA5vF6y3_400x400.jpg" alt="Habibi Alpha" class="w-16 h-16 rounded-full object-cover ring-2 ring-line group-hover:ring-sky/60 transition-all">
+        <p class="text-xs text-mute group-hover:text-ice transition-colors text-center leading-tight">Habibi Alpha</p>
+        <p class="text-[10px] tracking-widest uppercase text-sky/80">Alpha server</p>
+      </a>
+      <a href="https://x.com/1MinuteWeb3" target="_blank" rel="noopener" class="reveal card-hover group flex flex-col items-center gap-3 bg-ink/60 border border-line rounded-2xl px-3 py-6" style="transition-delay:0.05s">
+        <img src="https://pbs.twimg.com/profile_images/1749276521909698560/yZsXF4nX_400x400.jpg" alt="1Minute Web3" class="w-16 h-16 rounded-full object-cover ring-2 ring-line group-hover:ring-sky/60 transition-all">
+        <p class="text-xs text-mute group-hover:text-ice transition-colors text-center leading-tight">1Minute Web3</p>
+        <p class="text-[10px] tracking-widest uppercase text-sky/80">Alpha server</p>
+      </a>
+      <a href="https://x.com/ViriyaWeb3" target="_blank" rel="noopener" class="reveal card-hover group flex flex-col items-center gap-3 bg-ink/60 border border-line rounded-2xl px-3 py-6" style="transition-delay:0.10s">
+        <img src="https://pbs.twimg.com/profile_images/1949844833851342849/khvwjMfI_400x400.jpg" alt="Viriya" class="w-16 h-16 rounded-full object-cover ring-2 ring-line group-hover:ring-sky/60 transition-all">
+        <p class="text-xs text-mute group-hover:text-ice transition-colors text-center leading-tight">Viriya</p>
+        <p class="text-[10px] tracking-widest uppercase text-sky/80">Alpha server</p>
+      </a>
+      <a href="https://x.com/Sifu_waifu" target="_blank" rel="noopener" class="reveal card-hover group flex flex-col items-center gap-3 bg-ink/60 border border-line rounded-2xl px-3 py-6" style="transition-delay:0.15s">
+        <img src="https://pbs.twimg.com/profile_images/2090138190136885248/58ESgGhy_400x400.jpg" alt="Sifu" class="w-16 h-16 rounded-full object-cover ring-2 ring-line group-hover:ring-sky/60 transition-all">
+        <p class="text-xs text-mute group-hover:text-ice transition-colors text-center leading-tight">Sifu</p>
+        <p class="text-[10px] tracking-widest uppercase text-sky/80">Project</p>
+      </a>
+      <a href="https://x.com/snuffle_rh" target="_blank" rel="noopener" class="reveal card-hover group flex flex-col items-center gap-3 bg-ink/60 border border-line rounded-2xl px-3 py-6" style="transition-delay:0.20s">
+        <img src="https://pbs.twimg.com/profile_images/2092767288650825728/DcODNmBO_400x400.jpg" alt="Snuffle" class="w-16 h-16 rounded-full object-cover ring-2 ring-line group-hover:ring-sky/60 transition-all">
+        <p class="text-xs text-mute group-hover:text-ice transition-colors text-center leading-tight">Snuffle</p>
+        <p class="text-[10px] tracking-widest uppercase text-sky/80">Project</p>
+      </a>
+      <a href="https://x.com/OlympusPr1me" target="_blank" rel="noopener" class="reveal card-hover group flex flex-col items-center gap-3 bg-ink/60 border border-line rounded-2xl px-3 py-6" style="transition-delay:0.25s">
+        <img src="https://pbs.twimg.com/profile_images/1739608209776668672/nwe6We4t_400x400.jpg" alt="Olympus Prime" class="w-16 h-16 rounded-full object-cover ring-2 ring-line group-hover:ring-sky/60 transition-all">
+        <p class="text-xs text-mute group-hover:text-ice transition-colors text-center leading-tight">Olympus Prime</p>
+        <p class="text-[10px] tracking-widest uppercase text-sky/80">Alpha server</p>
+      </a>
+      <a href="https://x.com/Flamingos_ETH" target="_blank" rel="noopener" class="reveal card-hover group flex flex-col items-center gap-3 bg-ink/60 border border-line rounded-2xl px-3 py-6" style="transition-delay:0.30s">
+        <img src="https://pbs.twimg.com/profile_images/2081325653840797696/Fn5Vo0Oa_400x400.jpg" alt="Flamingos" class="w-16 h-16 rounded-full object-cover ring-2 ring-line group-hover:ring-sky/60 transition-all">
+        <p class="text-xs text-mute group-hover:text-ice transition-colors text-center leading-tight">Flamingos</p>
+        <p class="text-[10px] tracking-widest uppercase text-sky/80">Project</p>
+      </a>
+      <a href="https://x.com/HuntersofWeb3" target="_blank" rel="noopener" class="reveal card-hover group flex flex-col items-center gap-3 bg-ink/60 border border-line rounded-2xl px-3 py-6" style="transition-delay:0.35s">
+        <img src="https://pbs.twimg.com/profile_images/1662923535965200384/SN2xlfaB_400x400.jpg" alt="Hunters of Web3" class="w-16 h-16 rounded-full object-cover ring-2 ring-line group-hover:ring-sky/60 transition-all">
+        <p class="text-xs text-mute group-hover:text-ice transition-colors text-center leading-tight">Hunters of Web3</p>
+        <p class="text-[10px] tracking-widest uppercase text-sky/80">Alpha server</p>
+      </a>
+      <a href="https://x.com/celestialsLFG" target="_blank" rel="noopener" class="reveal card-hover group flex flex-col items-center gap-3 bg-ink/60 border border-line rounded-2xl px-3 py-6">
+        <img src="https://pbs.twimg.com/profile_images/1965414222851887104/J2Xayage_400x400.jpg" alt="Celestials" class="w-16 h-16 rounded-full object-cover ring-2 ring-line group-hover:ring-sky/60 transition-all">
+        <p class="text-xs text-mute group-hover:text-ice transition-colors text-center leading-tight">Celestials</p>
+        <p class="text-[10px] tracking-widest uppercase text-sky/80">Alpha server</p>
+      </a>
+      <a href="https://x.com/TTAlliance_" target="_blank" rel="noopener" class="reveal card-hover group flex flex-col items-center gap-3 bg-ink/60 border border-line rounded-2xl px-3 py-6" style="transition-delay:0.40s">
+        <img src="https://pbs.twimg.com/profile_images/1745743952651898880/f6gYW4dB_400x400.jpg" alt="TTA" class="w-16 h-16 rounded-full object-cover ring-2 ring-line group-hover:ring-sky/60 transition-all">
+        <p class="text-xs text-mute group-hover:text-ice transition-colors text-center leading-tight">TTA</p>
+        <p class="text-[10px] tracking-widest uppercase text-sky/80">Alpha server</p>
+      </a>
+      <a href="https://x.com/Imperial_Alpha_" target="_blank" rel="noopener" class="reveal card-hover group flex flex-col items-center gap-3 bg-ink/60 border border-line rounded-2xl px-3 py-6" style="transition-delay:0.45s">
+        <img src="https://pbs.twimg.com/profile_images/2027826203965485056/goVclXXd_400x400.jpg" alt="Imperial Alpha" class="w-16 h-16 rounded-full object-cover ring-2 ring-line group-hover:ring-sky/60 transition-all">
+        <p class="text-xs text-mute group-hover:text-ice transition-colors text-center leading-tight">Imperial Alpha</p>
+        <p class="text-[10px] tracking-widest uppercase text-sky/80">Alpha server</p>
+      </a>
+      <a href="https://x.com/AjiClub_" target="_blank" rel="noopener" class="reveal card-hover group flex flex-col items-center gap-3 bg-ink/60 border border-line rounded-2xl px-3 py-6" style="transition-delay:0.50s">
+        <img src="https://pbs.twimg.com/profile_images/1902450396330860544/QJtxp_bC_400x400.jpg" alt="Aji Club" class="w-16 h-16 rounded-full object-cover ring-2 ring-line group-hover:ring-sky/60 transition-all">
+        <p class="text-xs text-mute group-hover:text-ice transition-colors text-center leading-tight">Aji Club</p>
+        <p class="text-[10px] tracking-widest uppercase text-sky/80">Alpha server</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ CONNECT ══════════ -->
+<section id="connect" class="relative py-32 overflow-hidden">
+ <div class="glow-orb w-[560px] h-[560px] bg-sky/40 top-1/4 left-1/2 -translate-x-1/2"></div>
+ <div class="relative max-w-3xl mx-auto px-6 text-center">
+ <img src="https://pbs.twimg.com/profile_images/2087871159580741633/mUHJVJhm_400x400.jpg" alt="ZuessFlex" class="w-24 h-24 rounded-full mx-auto ring-4 ring-sky/30 mb-8 float-slow object-cover">
+ <p class="text-sky text-sm tracking-[0.35em] uppercase mb-4 font-medium reveal">// Contact</p>
+    <h2 class="font-display font-bold text-4xl md:text-6xl mb-6 leading-tight">Let's build<br><span class="bg-gradient-to-r from-sky to-ice bg-clip-text text-transparent">something loud.</span></h2>
+ <p class="text-mute text-lg mb-10 max-w-md mx-auto">Collabs, partnerships, or just vibes my DMs are open.</p>
+ <div class="flex flex-wrap justify-center gap-4">
+ <a href="https://x.com/ZuessFlexx" target="_blank" rel="noopener" class="group inline-flex items-center gap-2 px-8 py-4 rounded-full bg-sky text-ink font-semibold hover:bg-ice transition-all hover:gap-3">
+ DM me on X
+ <svg class="w-4 h-4 transition-transform group-hover:translate-x-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+ </a>
+ <a href="https://www.linkedin.com/in/zuess-flex/" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-8 py-4 rounded-full border border-line text-ice hover:border-sky/60 hover:bg-panel transition-all">
+ <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.36V9h3.41v1.56h.05c.47-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.55V9h3.57v11.45z"/></svg>
+ LinkedIn
+ </a>
+ <a href="https://www.instagram.com/zuess_flex/" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-8 py-4 rounded-full border border-line text-ice hover:border-sky/60 hover:bg-panel transition-all">
+ <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 3.25.15 4.77 1.69 4.92 4.92.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.15 3.23-1.66 4.77-4.92 4.92-1.27.06-1.64.07-4.85.07s-3.58-.01-4.85-.07c-3.26-.15-4.77-1.7-4.92-4.92C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85C2.38 3.92 3.9 2.38 7.15 2.23 8.42 2.17 8.8 2.16 12 2.16zM12 0C8.74 0 8.33.01 7.05.07 2.7.27.27 2.69.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.2 4.36 2.62 6.78 6.98 6.98C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c4.35-.2 6.78-2.62 6.98-6.98.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95C23.78 2.7 21.36.27 17 .07 15.67.01 15.26 0 12 0zm0 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84zM12 16a4 4 0 1 1 4-4 4 4 0 0 1-4 4zm6.41-11.85a1.44 1.44 0 1 0 1.44 1.44 1.44 1.44 0 0 0-1.44-1.44z"/></svg>
+ Instagram
+ </a>
+ </div>
+ </div>
+</section>
+
+<footer class="border-t border-line/60 py-8">
+ <div class="max-w-6xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-mute">
+ <p>© 2026 ZuessFlex · Collab Manager</p>
+ <p>Building <a class="text-sky hover:text-ice" href="https://x.com/Whispers_Web3" target="_blank" rel="noopener">@Whispers_Web3</a> · Team <a class="text-sky hover:text-ice" href="https://x.com/MortalsHQ" target="_blank" rel="noopener">@MortalsHQ</a></p>
+ </div>
+</footer>
+</div>
+
+<script>
+ // marquee content
+ const words = ['Collabs','Partnerships','Community','Whispers','Web3','MortalsHQ','Tesserafi','RoyaleWeb3','Daily Grind'];
+ const mq = words.map(w => `<span class="flex items-center gap-12"><span class="text-ice">${w}</span><span class="text-sky">✦</span></span>`).join('');
+ document.getElementById('mq1').innerHTML = mq;
+ document.getElementById('mq2').innerHTML = mq;
+
+ // reveal on scroll
+ const io = new IntersectionObserver(entries => {
+ entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+ }, { threshold: 0.12 });
+ document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+ // counters
+ const animate = el => {
+ const target = +el.dataset.target;
+ const dur = 1600, start = performance.now();
+ const step = now => {
+ const p = Math.min((now - start) / dur, 1);
+ el.textContent = Math.floor(target * (1 - Math.pow(1 - p, 3))).toLocaleString();
+ if (p < 1) requestAnimationFrame(step);
+ };
+ requestAnimationFrame(step);
+ };
+ const cio = new IntersectionObserver(entries => {
+ entries.forEach(e => { if (e.isIntersecting) { animate(e.target); cio.unobserve(e.target); } });
+ }, { threshold: 0.4 });
+ document.querySelectorAll('.counter').forEach(el => cio.observe(el));
+
+  // custom cursor
+  const dot = document.getElementById('cursorDot');
+  const ring = document.getElementById('cursorRing');
+  let mx = -100, my = -100, rx = -100, ry = -100;
+  window.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    dot.style.transform = `translate(${mx}px, ${my}px)`;
+  });
+  (function loop() {
+    rx += (mx - rx) * 0.16; ry += (my - ry) * 0.16;
+    ring.style.transform = `translate(${rx}px, ${ry}px)`;
+    requestAnimationFrame(loop);
+  })();
+  document.addEventListener('mouseover', e => {
+    if (e.target.closest('a, button, .card-hover')) ring.classList.add('hovering');
+  });
+  document.addEventListener('mouseout', e => {
+    if (e.target.closest('a, button, .card-hover')) ring.classList.remove('hovering');
+  });
+  document.addEventListener('mousedown', () => ring.classList.add('pressed'));
+  document.addEventListener('mouseup', () => ring.classList.remove('pressed'));
+
+
+  // view switching
+  function openView(id) {
+    ['view-home', 'view-content', 'view-portfolio'].forEach(v => {
+      document.getElementById(v).style.display = (v === id) ? 'block' : 'none';
+    });
+    window.scrollTo(0, 0);
+  }
+
+  // nav scroll effect
+  const navPill = document.getElementById('navPill');
+  window.addEventListener('scroll', () => {
+    navPill.classList.toggle('scrolled', window.scrollY > 40);
+  }, { passive: true });
+
+  // scroll spy
+  const navLinks = document.querySelectorAll('.nav-link');
+  const spy = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (en.isIntersecting) {
+        navLinks.forEach(l => l.classList.toggle('active', l.dataset.nav === en.target.id));
+      }
+    });
+  }, { rootMargin: '-40% 0px -55% 0px' });
+  ['about', 'teams', 'stats', 'experience', 'connected'].forEach(id => {
+    const s = document.getElementById(id);
+    if (s) spy.observe(s);
+  });
+</script>
+</body>
+</html>
